@@ -1,4 +1,4 @@
-# Power BI & Full-Stack Analytics Portfolio: Projects 1, 2 ,3 ,4
+# Power BI & Full-Stack Analytics Portfolio: Projects 1, 2 ,3 ,4 ,5
 
 Enterprise business intelligence portfolio developed by transitioning from full-stack software engineering into data analytics and analytics engineering. These projects demonstrate end-to-end data pipeline construction, REST API ingestion, multi-fact and single-fact Star Schema relational modeling, Query Folding on PostgreSQL, grain-safe DAX architecture, and executive dashboard suites.
 
@@ -108,7 +108,7 @@ An enterprise clinical operations and revenue cycle analytics suite developed on
 <img width="1548" height="906" alt="image" src="https://github.com/user-attachments/assets/feedc861-7ed6-4a88-b14f-f89d299ad4a7" />
 
 
-## Project 4: Health & Fitness Member Analytics Dashboard (Power BI)
+## Project 4: Health & Fitness Member Analytics REPORT (Power BI)
 
 An interactive member performance and workout segmentation dashboard built in **Power BI Desktop (`.pbip` Power BI Project format)** to analyze exercise intensity, member demographics, and training distribution across **973 active gym members** burning **881K+ total calories**.
 
@@ -137,3 +137,59 @@ This project transforms raw fitness tracking records into an interactive, single
 * **Power BI Desktop (`.pbip`)** — Data modeling, DAX measures, and visual design
 * **DAX** — KPI aggregations and dynamic cohort segmentation
 * **Power Query** — Data ingestion and column typing
+
+## Project 5: Restaurant Monthly Analytics REPORT (Power BI)
+
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/76f1525b-fa01-4999-a64b-70b7d7c48ceb" />
+An end-to-end **Power BI** business intelligence solution built to eliminate manual notebook order-tracking errors, recover unbilled kitchen orders (KOTs), and optimize menu profitability and floor utilization for hospitality businesses.
+
+---
+
+## Business Problem
+Many independent restaurants rely on verbal order-taking or paper notebooks during rush hours. This creates four costly operational blind spots:
+1. **Revenue Leakage:** Kitchen items prepared during peak hours go unbilled or unpaid (`Unbilled KOT` & `Pending` tabs), eroding daily cashflow.
+2. **Payment Reconciliation Gaps:** Difficulty auditing daily **UPI vs. Cash** collections at closing.
+3. **Menu Dead Weight:** High-cost, low-volume dishes tie up inventory capital and increase ingredient spoilage.
+4. **Unoptimized Staffing & Table Turnover:** Lack of visibility into peak dining hours and server upsell performance.
+
+---
+
+## Key Metrics & Findings (30-Day Audit Window)
+* **Total Billed Value:** ₹3,46,415 across 220 table sittings (**₹1,575 Average Bill Value**)
+* **Net Collected Revenue:** ₹2,95,045 (**78.96% UPI** vs. **21.04% Cash**)
+* **Revenue Leakage Identified:** **₹51,370 (14.8% Leakage Rate)** caused by unbilled KOTs and pending balances—surfaced in an actionable order-level recovery table.
+* **Menu Profitability:** Identified top gross-profit drivers (*Butter Chicken*, *Dal Makhani*, *Chicken Tikka*, *Paneer Tikka Platter*) versus slow-moving inventory risks (*Mutton Rogan Josh*, *Tiramisu Jar*).
+* **Peak-Hour Traffic:** Pinpointed highest floor congestion between **1:00–2:00 PM (Lunch Rush)** and **7:00–9:00 PM (Dinner Peak)**, alongside a **4:00–6:00 PM Afternoon Lull** suitable for happy-hour promotions.
+
+---
+
+## Data Model & Star Schema Architecture
+Built using a clean **Star Schema** (983 total records across 4 relational tables) to ensure fast DAX evaluation and accurate grain separation between order-level bills and item-level line profits:
+
+| Table | Type | Grain | Key Columns |
+| :--- | :--- | :--- | :--- |
+| **`Orders`** | Fact | 1 row per table bill (`220` rows) | `Order_ID`, `Order_Date`, `Order_Hour`, `Table_No`, `Waiter_ID`, `Bill_Amount_INR`, `Collected_Amount_INR`, `Unbilled_Or_Pending_INR`, `Payment_Mode`, `Billing_Status` |
+| **`Order_Items`** | Fact | 1 row per dish ordered (`739` rows) | `Line_ID`, `Order_ID`, `Item_ID`, `Quantity`, `Line_Revenue_INR`, `Line_Cost_INR`, `Line_Profit_INR` |
+| **`dim_menu`** | Dimension | 1 row per menu item (`18` rows) | `Item_ID`, `Dish_Name`, `Category`, `Selling_Price_INR`, `Food_Cost_INR` |
+| **`dim_waiters`** | Dimension | 1 row per server (`6` rows) | `Waiter_ID`, `Waiter_Name`, `Shift` |
+
+**Relationships (Single-Direction `1 -> *`):**
+* `Orders[Order_ID]` (1) ➔ `Order_Items[Order_ID]` (*)
+* `dim_menu[Item_ID]` (1) ➔ `Order_Items[Item_ID]` (*)
+* `dim_waiters[Waiter_ID]` (1) ➔ `Orders[Waiter_ID]` (*)
+
+---
+
+## Key DAX Measures & Logic
+
+### Cashflow & Leakage Tracking
+```dax
+Total Billed = SUM(Orders[Bill_Amount_INR])
+
+Total Collected = SUM(Orders[Collected_Amount_INR])
+
+Unbilled & Pending Loss = SUM(Orders[Unbilled_Or_Pending_INR])
+
+Leakage Rate % = DIVIDE([Unbilled & Pending Loss], [Total Billed], 0)
+
+Avg Bill Value = DIVIDE([Total Billed], COUNTROWS(Orders), 0)
